@@ -376,8 +376,9 @@ let SAVE=SAVE0+":sem-conta";
 const DECK={x:8.3,zf:-19.6,zb:21.4},RAIL_X=8.65,PIT={x:0,z:0,s:2},EYE=1.45,WALK=8.6;
 const halfW=z=>z>-19.6?RAIL_X:RAIL_X*Math.max(0,(z+27.6)/8);
 const CHEAT={god:false,fly:false,fuel:false,free:false,info:false,speed:1,time:1};
-const VERSION="0.34.0",VERLABEL="BETA "+VERSION+" · LOGIN";
+const VERSION="0.34.1",VERLABEL="BETA "+VERSION+" · LOGIN";
 const CHANGELOG=[
+ ["0.34.1","11/12/2026","Menos brilho",["O lixo bem puro brilha bem menos: a luz em volta ficou pequena e fraca, e com muito lixo junto o brilho de cada peça diminui, para a tela não ficar toda branca"]],
  ["0.34.0","11/12/2026","Lixo e gaivotas novos",["O lixo agora tem modelos 3D de verdade: bandeja de isopor, garrafa, caixa de papelão, lata amassada e saco de lixo (a cor continua mostrando a pureza)","Gaivotas novas, com asas que batem","Créditos: isopor, caixa e lata de Kenney (CC0); garrafa e saco de lixo de Quaternius (CC0); gaivota “Flying seagull” de Poly by Google (CC BY 3.0), todos via poly.pizza"]],
  ["0.33.0","15/11/2026","Tablets",["No tablet o HUD fica do tamanho certo (antes ficava minúsculo com gráfico Alto)","Botões de toque presos às bordas da tela: em telas largas eles não vão mais para o meio, ficam ao alcance do polegar, e ficam um pouco maiores","Enter não aperta mais o último botão tocado (que abria as configurações); no online ele só abre o chat"]],
  ["0.32.3","14/11/2026","Aviso de versão nova",["No link do GitHub o jogo confere sozinho se saiu versão nova e avisa, com um botão para atualizar na sala de espera","A sala de espera mostra a sua versão e a de cada amigo, se for diferente"]],
@@ -2022,14 +2023,16 @@ function purityColor(p){const stops=[[0,[.55,.44,.32]],[25,[.7,.68,.6]],[60,[.38
   return new THREE.Color(1,.97,.75);}
 let pieces=[],held=[],showers=[],hoverPiece=null;
 const GLOWC=new THREE.Color();
+let GLOWN=0,GLOWN_T=-1,GLOWK=1;
 function pieceGlow(p,dt){if(p.treasure!==undefined)return;const gk=clamp((p.purity-35)/165,0,1);
   if(gk<=0){if(p.glow)p.glow.visible=false;return;}
+  if(GLOWN_T!==time){GLOWN_T=time;GLOWK=clamp(6/Math.max(1,GLOWN),.2,1);GLOWN=0;}if(!p.grind)GLOWN++;
   const pul=.78+.22*Math.sin(time*5+(p.gph||(p.gph=.01+Math.random()*6.28)));GLOWC.setRGB(1,.16+.82*gk,.12+.8*gk);
-  p.baseEmit.copy(GLOWC).multiplyScalar((.1+.55*gk)*pul);
+  p.baseEmit.copy(GLOWC).multiplyScalar((.06+.2*gk)*pul*(.5+.5*GLOWK));
   if(!p.glow&&glowTex){p.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));p.mesh.add(p.glow);}
-  if(p.glow){p.glow.visible=!p.grind;p.glow.material.color.copy(GLOWC);p.glow.material.opacity=(.22+.6*gk)*pul;p.glow.scale.setScalar(1.3+1.5*gk);}
+  if(p.glow){p.glow.visible=!p.grind;p.glow.material.color.copy(GLOWC);p.glow.material.opacity=(.1+.2*gk)*pul*GLOWK;p.glow.scale.setScalar((.9+.5*gk)/Math.max(.5,p.mesh.scale.x));}
   if(hoverPiece!==p&&p.mesh.material.uniforms)p.mesh.material.uniforms.uEmit.value.copy(p.baseEmit);
-  if(gk>.45&&!p.grind&&Math.random()<dt*gk*3.5)burstLocal(p.mesh.position,1,[1,.55+.45*gk,.45+.55*gk],1.1,.35,.07,.5);}
+  if(gk>.45&&!p.grind&&Math.random()<dt*gk*1.2*GLOWK)burstLocal(p.mesh.position,1,[1,.55+.45*gk,.45+.55*gk],1.1,.35,.07,.5);}
 function piecePhysics(dt){const fl=pieces.filter(q=>q.onBoard&&!q.held&&!q.grind&&!q.sinking&&q.mesh.position.y>-.3);const auth=!MP.room||MP.host;
   for(let i=0;i<fl.length;i++){const a=fl[i],pa=a.mesh.position;
     if(!MP.room&&!P.dead&&!P.driving&&pa.y<P.y+1&&pa.y>P.y-.25){const dx=pa.x-P.x,dz=pa.z-P.z,d=Math.hypot(dx,dz),rr=a.r+.3;
